@@ -445,7 +445,7 @@ export function makeRace(A) {
     orbs.forEach((o, i) => { o.i = i; orbIM.setMatrixAt(i, ZERO); ringIM.setMatrixAt(i, ZERO); }); root.add(orbIM, ringIM);
     for (const o of items) { o.l = o.lanes ? laneC(o.lanes[0]) : laneC(o.lane); if (o.k == 'lo' || o.k == 'hi' || o.k == 'blk') buildObstacle(o); else if (o.k == 'h2') buildH2(o); else if (o.k == 'box') buildBox(o); }
     for (const o of items) { const w = world(s0 + o.s, o.k == 'orb' || o.k == 'h2' || o.k == 'box' ? o.l : 0); o.x = w.x; o.z = w.z; path.at(s0 + o.s, pt); o.yaw = Math.atan2(pt.dx, pt.dz); o.rx = pt.rx; o.rz = pt.rz; }
-    Object.assign(R, { sprint: 0, score: 0, chain: 0, mult: 1, best: 0, h2: 0, od: 0, odT: 0, shield: 0, orbs: 0, tricks: 0, hits: 0, smash: 0, boxes: 0, sent: 0, got: 0, ods: 0, done: false, live: false, weather: null, wT: 0, bot: !!opts.bot, lastOrb: -9,
+    Object.assign(R, { sprint: 0, score: 0, chain: 0, mult: 1, best: 0, h2: 0, od: 0, odT: 0, shield: 0, orbs: 0, tricks: 0, hits: 0, smash: 0, boxes: 0, sent: 0, got: 0, ods: 0, done: false, live: false, weather: null, wT: 0, bot: !!opts.bot, level: opts.level ?? 2, lastOrb: -9,
       rs: 0, lane: 1, l: laneC(1), lv: 0, y: 0, vy: 0, air: false, duckT: 0, spinT: 0, spd: 0, stun: 0, tally: {}, queue: [] });
     R.ev.length = 0; spk.L.length = 0; hist.length = 0; field.visible = trail.visible = shock.visible = false; bs.cool = 0; cin.t = cin.w = 9; R.stumT = 9;
     if (WX.spout) WX.spout.visible = WX.cloud.visible = false;
@@ -769,14 +769,16 @@ export function makeRace(A) {
   }
 
   // ---------- computer racer: reads the next 45 m and picks a lane ----------
+  // easy sees a shorter way, thinks longer and misses more; hard is the full racer
+  const SKILL = [{ see: 24, cool: .85, noise: 7, jump: .5 }, { see: 28, cool: .62, noise: 4, jump: .62 }, { see: 46, cool: .22, noise: .4, jump: .88 }];
   const bs = { cool: 0, act: 0 };
   function bot(d, s) {
-    bs.cool -= d;
-    const ahead = items.filter(o => o.s > s + 1 && o.s < s + 46 && !o.dead && (o.alive || !(o.k == 'orb' || o.k == 'h2' || o.k == 'box')));
+    bs.cool -= d; const K = SKILL[R.level] || SKILL[2];
+    const ahead = items.filter(o => o.s > s + 1 && o.s < s + K.see && !o.dead && (o.alive || !(o.k == 'orb' || o.k == 'h2' || o.k == 'box')));
     const score = ln => { let v = 0; if (WX.strikes) for (const k of WX.strikes) if (k.lane == ln) v -= 30; for (const o of ahead) { const inL = o.lanes ? o.lanes.includes(ln) : o.lane == ln; if (!inL) continue; const w = 1 / (1 + (o.s - s) * .04); if (o.k == 'orb') v += (o.y > 2.6 ? .3 : 1) * w; else if (o.k == 'h2') v += 6 * w; else if (o.k == 'box') v += 4 * w; else if (o.k == 'blk') v -= (o.s - s < 30 ? 40 : 8) * w; else v -= .6 * w; } return v - Math.abs(ln - R.lane) * .6; };
-    if (bs.cool <= 0) { let best = R.lane, bv = -1e9; for (let ln = 0; ln < NL; ln++) { const v = score(ln) + (Math.random() - .5) * .4; if (v > bv) { bv = v; best = ln; } } if (best != R.lane) { act(best > R.lane ? 'R' : 'L'); bs.cool = .22 + Math.random() * .15; } }
+    if (bs.cool <= 0) { let best = R.lane, bv = -1e9; for (let ln = 0; ln < NL; ln++) { const v = score(ln) + (Math.random() - .5) * K.noise; if (v > bv) { bv = v; best = ln; } } if (best != R.lane) { act(best > R.lane ? 'R' : 'L'); bs.cool = K.cool + Math.random() * .15; } }
     const ob = items.find(o => o.lanes && !o.passed && !o.dead && o.s > s && o.lanes.some(ln => Math.abs(laneC(ln) - R.l) < 1.4) && (o.s - s) / Math.max(8, R.spd) < .32);
-    if (ob && !bs.act) { bs.act = 1; if (Math.random() < .88) { if (ob.k == 'lo' && !R.air) act('J'); if (ob.k == 'hi') act('D'); } }
+    if (ob && !bs.act) { bs.act = 1; if (Math.random() < K.jump) { if (ob.k == 'lo' && !R.air) act('J'); if (ob.k == 'hi') act('D'); } }
     if (!ob) bs.act = 0;
     if (R.air && R.vy > 2 && !R.spinT && Math.random() < d * (R.spoutAir ? 6 : .6)) act('J');
   }

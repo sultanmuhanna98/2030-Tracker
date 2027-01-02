@@ -8042,7 +8042,7 @@ window.__h9={introPlay,medalOpen,medalMake};
 /* ===================== V30 layer: visitor log (Google Sheet), offline queue ===================== */
 {
 const LOG_URL=(window.MISHKAT_LOG_URL||'https://script.google.com/macros/s/AKfycbyM78UK7jVmlzYwq0A-SLJzbdYP9ufjY28NS9YS4c5yeF3msF8IKrWctHpYpwzsE2ZFPA/exec').trim(),LOG_ON=/^https:\/\/script\.google(usercontent)?\.com\//.test(LOG_URL);
-const QK='mk-visit-queue-v1',OK='mk-visit-open-v1',SK30='mk-visit-sent-v1',VER='V77',KSK=!MOB&&!PCV;
+const QK='mk-visit-queue-v1',OK='mk-visit-open-v1',SK30='mk-visit-sent-v1',VER='V78',KSK=!MOB&&!PCV;
 const qGet=()=>{try{return JSON.parse(localStorage.getItem(QK))||[]}catch(e){return []}};
 const qPut=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-800)))}catch(e){}};
 let V=null,flushing=false;
@@ -9154,6 +9154,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#battBtn,#arcBtn,#tou
 const _sa76=startAttract;startAttract=function(){
   /* a running race is never cut off (the guard in the race script below only reaches the global name, not this one) */
   const rb=$('.race2');if(rb&&!rb.hidden){let s='';try{s=rb.querySelector('iframe').contentWindow.__race.state}catch(e){}if(s==='race'||s==='count'){clearTimeout(idleT);idleT=setTimeout(startAttract,15000);return}}
+  try{if(!MOB&&!PCV)localStorage.removeItem('arcade-sound')}catch(e){} // the next visitor starts with the race's sound on
   const r=_sa76.apply(this,arguments);const pn=$('.panel');if(pn)pn.scrollTop=0;$$('.linkqr').forEach(x=>x.remove());return r};
 document.head.insertAdjacentHTML('beforeend','<style>.linkqr{display:flex;align-items:center;gap:14px;margin:10px 0;padding:10px;border-radius:16px;background:var(--panel);color:var(--ink)}.linkqr svg{width:150px;height:150px;border-radius:10px;flex:none}.linkqr small{font-size:16px;line-height:1.5}'+
   /* text behind a dialog no longer shows through it */

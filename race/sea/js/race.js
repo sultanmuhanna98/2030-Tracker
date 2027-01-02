@@ -4,7 +4,7 @@ import { U, hz } from './env.js';
 import { height, normal, sea } from './sea.js';
 import { tb } from './tube.js';
 import { G } from './state.js';
-import { play, audio, startAudio } from './audio.js';
+import { play, audio, startAudio, setSound } from './audio.js';
 import { pathX } from './map.js';
 import { makeRace } from '../../kit/racekit.js';
 
@@ -113,6 +113,7 @@ async function start() {
   const base = {}; G.rDraw = () => { if (fog0 === null) fog0 = U.uFog.value; U.uFog.value = fog0 * (1 + 2.5 * tk); if (tk < .005) { for (const k of ['uZen', 'uHor', 'uGlow', 'uSunC']) base[k] = U[k].value.clone(); return; } for (const k of ['uZen', 'uHor', 'uGlow']) if (base[k]) U[k].value.copy(base[k]).multiplyScalar(1 - .7 * tk); if (base.uSunC) U.uSunC.value.copy(base.uSunC).multiplyScalar(1 - .6 * tk); if (G.keyL) G.keyL.intensity *= 1 - .55 * tk; };
   const tick = G.rTick; G.rTick = d => { tick(d); waveTick(d); for (const b of blades) { b.hub.rotation.z -= b.w * d; b.lt.visible = Math.sin(G.t * 2.4 + b.ph) > .2; } };
   window.RACE_AUDIO = audio;
+  window.RACE_MUTE = m => setSound(!m);
   window.RACE_SOUND = m => { startAudio(); audio.mood = 'happy'; audio.int = .8; if (audio.mus) audio.mus.gain.value = m; if (audio.ctx && audio.ctx.resume) audio.ctx.resume(); };
   window.parent && window.parent.postMessage({ race: 'ready', kind: 'sea' }, '*');
 }

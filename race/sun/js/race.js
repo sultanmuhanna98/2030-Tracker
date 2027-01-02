@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { height, route, BLOCKS, clamp, mix } from './world.js';
 import { U, haze } from './sky.js';
 import { G } from './state.js';
-import { play, audio, startAudio } from './audio.js';
+import { play, audio, startAudio, setSound } from './audio.js';
 import { makeRace } from '../../kit/racekit.js';
 
 const ST = 4, N = route.length;
@@ -171,6 +171,7 @@ async function start() {
   // mirror of Maraya: one capture of the desert once everything stands
   setTimeout(() => { const m = G.maraya; if (m) { m.b.visible = false; m.cc.update(G.R, scene); m.b.visible = true; } }, 600);
   window.RACE_AUDIO = audio;
+  window.RACE_MUTE = m => setSound(!m);
   window.RACE_SOUND = m => { startAudio(); audio.mood = 'happy'; audio.int = .8; if (audio.mus) audio.mus.gain.value = m; if (audio.ctx && audio.ctx.resume) audio.ctx.resume(); };
   window.parent && window.parent.postMessage({ race: 'ready', kind: 'sun' }, '*');
 }
