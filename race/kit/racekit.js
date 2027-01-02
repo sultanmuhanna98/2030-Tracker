@@ -142,8 +142,16 @@ export function makeRace(A) {
       for (let i = 0; i < 70; i++) { const v = 60 + Math.random() * 60 | 0, x = Math.random() * w, y = Math.random() * w, a = Math.random() * 6.28, L = 20 + Math.random() * 90; g.strokeStyle = `rgba(${v},${v},${v},.55)`; g.lineWidth = .6 + Math.random() * .8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .3) * L * .5, y + Math.sin(a + .3) * L * .5, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
       for (let i = 0; i < 1600; i++) { const v = 40 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * w, Math.random() * w, 1.2, 1.2); } });
     scr.colorSpace = T.NoColorSpace; scr.wrapS = scr.wrapT = T.RepeatWrapping;
-    const surf = A.haze(new T.MeshPhysicalMaterial({ map: cell, normalMap: nrm, normalScale: new T.Vector2(.55, .55), roughnessMap: scr, color: 0xe2e8f4, roughness: 2.3, metalness: .55, emissive: 0x050f24, emissiveIntensity: .35, clearcoat: .45, clearcoatRoughness: 1, clearcoatRoughnessMap: scr, side: T.DoubleSide })); reflective.push([surf, .85]); WX.surf = surf;
-    const frame = A.haze(new T.MeshStandardMaterial({ color: 0xb4bcc6, roughness: .38, metalness: .85, side: T.DoubleSide })); reflective.push([frame, .9]);
+    // the low sun mirrors straight into the rider's eyes on some stretches: its streak stays as a warm sheen, but it never grows brighter than `sun`
+    // (and the mirrored sky never brighter than `sky`), so lanes, obstacles and energy stay readable
+    const calm = (m, sun, sky) => { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'vec3 calmTo(vec3 c, float k) { return c * (k / (k + dot(c, vec3(.3, .6, .1)))); }\nvoid main() {')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directSpecular = calmTo(reflectedLight.directSpecular, ${sun.toFixed(3)}); reflectedLight.indirectSpecular = calmTo(reflectedLight.indirectSpecular, ${sky.toFixed(3)});
+        #ifdef USE_CLEARCOAT
+        clearcoatSpecularDirect = calmTo(clearcoatSpecularDirect, ${sun.toFixed(3)}); clearcoatSpecularIndirect = calmTo(clearcoatSpecularIndirect, ${sky.toFixed(3)});
+        #endif`); }; m.customProgramCacheKey = () => 'calm' + sun + '/' + sky; return m; };
+    const surf = A.haze(calm(new T.MeshPhysicalMaterial({ map: cell, normalMap: nrm, normalScale: new T.Vector2(.55, .55), roughnessMap: scr, color: 0xe2e8f4, roughness: 2.3, metalness: .55, emissive: 0x050f24, emissiveIntensity: .35, clearcoat: .45, clearcoatRoughness: 1, clearcoatRoughnessMap: scr, side: T.DoubleSide }), .62, .8)); reflective.push([surf, .85]); WX.surf = surf;
+    const frame = A.haze(calm(new T.MeshStandardMaterial({ color: 0xb4bcc6, roughness: .38, metalness: .85, side: T.DoubleSide }), .5, .8)); reflective.push([frame, .9]);
     const ds = 2, s1 = s0 - 60, s2 = s0 + LEN + 140, n = Math.ceil((s2 - s1) / ds) + 1;
     const top = [], uv = [], idx = [], side = [], sidx = [];
     const xs = [-HW - .5, -HW, HW, HW + .5];
